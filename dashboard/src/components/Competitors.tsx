@@ -36,7 +36,6 @@ export function Competitors({ suppliers, region }: { suppliers: Supplier[]; regi
   if (region && !list.length) {
     return (
       <div className="panel">
-        <div className="eyebrow"><span className="num">03</span>С кем · разведка конкурентов</div>
         <h2>Досье: конкуренты в регионе «{region}»</h2>
         <p className="how" style={{ padding: '30px 0' }}>
           В срезе нет контрактов, для которых подтверждена связь с закупкой в этом регионе. Сбрось фильтр региона, чтобы увидеть рынок целиком.
@@ -48,7 +47,6 @@ export function Competitors({ suppliers, region }: { suppliers: Supplier[]; regi
 
   return (
     <div className="panel">
-      <div className="eyebrow"><span className="num">03</span>С кем · разведка конкурентов</div>
       <h2>{region ? `Досье: конкуренты в регионе «${region}»` : 'Досье: с кем столкнёшься на рынке'}</h2>
       <p className="how">
         {region

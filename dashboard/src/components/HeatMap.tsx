@@ -23,7 +23,6 @@ export function HeatMap({ rows }: { rows: Row[] }) {
 
   return (
     <div className="panel">
-      <div className="eyebrow"><span className="num">03</span>Как войти · матрица</div>
       <h2>Способ × размер чека</h2>
       <p className="how">Число лотов в ячейке, заливка — интенсивность. Клик — двойной фильтр (способ + сегмент).</p>
       <div className="table-scroll">

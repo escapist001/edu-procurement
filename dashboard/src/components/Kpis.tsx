@@ -18,12 +18,12 @@ export function Kpis({ filtered, market }: { filtered: Row[]; market: Row[] }) {
   return (
     <div className="kpis">
       <div className="kpi accent">
-        <div className="l">Σ денег выборки</div>
+        <div className="l">Объём закупок</div>
         <div className="n">
           <AnimatedNumber value={sum} format={moneyR} />
         </div>
         <div className="sub">
-          <AnimatedNumber value={filtered.length} format={(n) => num(n)} /> лотов
+          Лотов в выборке · <AnimatedNumber value={filtered.length} format={num} />
         </div>
       </div>
       <div className="kpi">
@@ -31,14 +31,14 @@ export function Kpis({ filtered, market }: { filtered: Row[]; market: Row[] }) {
         <div className="n">
           <AnimatedNumber value={med} format={moneyR} />
         </div>
-        <div className="sub">{med > marketMed ? 'выше рынка' : med ? 'на уровне / ниже рынка' : '—'}</div>
+        <div className="sub">{med > marketMed ? 'выше рынка' : med ? (med === marketMed ? 'на уровне рынка' : 'ниже рынка') : '—'}</div>
       </div>
       <div className="kpi">
         <div className="l">Средний чек</div>
         <div className="n">
           <AnimatedNumber value={priced.length ? sum / priced.length : 0} format={moneyR} />
         </div>
-        <div className="sub">sum / лотов с ценой</div>
+        <div className="sub">на одну закупку с ценой</div>
       </div>
       <div className="kpi">
         <div className="l">Доля аукционов</div>
@@ -48,8 +48,8 @@ export function Kpis({ filtered, market }: { filtered: Row[]; market: Row[] }) {
         <div className="sub">электронные + СМП</div>
       </div>
       <div className="kpi">
-        <div className="l">Топ-регион</div>
-        <div className="n" style={{ fontSize: 22 }}>
+        <div className="l">Крупнейший регион</div>
+        <div className="n region-name">
           {topReg ? topReg[0] : '—'}
         </div>
         <div className="sub">{topReg ? moneyR(topReg[1]) : 'нет данных'}</div>

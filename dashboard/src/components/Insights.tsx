@@ -111,7 +111,7 @@ export function Insights({ filtered, market }: { filtered: Row[]; market: Row[] 
 
   return (
     <aside className="insights">
-      <h3>Выводы · пересчёт под фильтр</h3>
+      <h3>Что видно в выборке</h3>
       {out.map((i, k) => (
         <div className={'ins' + (i.warn ? ' warn' : '')} key={k}>
           <span className="mk" />

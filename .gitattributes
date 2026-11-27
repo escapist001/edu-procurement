@@ -2,3 +2,5 @@ dashboard/** text eol=lf
 docs/** text eol=lf
 *.py text eol=lf
 *.png binary
+*.woff2 binary
+*.woff binary

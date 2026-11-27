@@ -17,7 +17,6 @@ export function CancelChart({ rows }: { rows: Row[] }) {
 
   return (
     <div className="panel">
-      <div className="eyebrow"><span className="num">02</span>Когда · риск</div>
       <h2>Где заявки сгорают: доля отмен</h2>
       <p className="how">Процент отменённых процедур по способу закупки. Ниже — надёжнее.</p>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" onMouseLeave={() => tip.hide()}>

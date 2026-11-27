@@ -41,7 +41,6 @@ export function SeasonChart({ rows, selected, onSelect }: { rows: Row[]; selecte
 
   return (
     <div className="panel">
-      <div className="eyebrow"><span className="num">02</span>Когда · сезонность</div>
       <h2>Ритм размещений по месяцам</h2>
       <p className="how">Столбцы — число закупок, янтарь — сумма НМЦК. Клик — фильтр по месяцу.</p>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" onMouseLeave={() => tip.hide()}>

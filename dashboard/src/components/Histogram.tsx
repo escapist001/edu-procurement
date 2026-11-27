@@ -18,7 +18,6 @@ export function Histogram({ rows, market, filtered }: { rows: Row[]; market: Row
 
   return (
     <div className="panel">
-      <div className="eyebrow"><span className="num">03</span>Как войти · чеки</div>
       <h2>Распределение чеков</h2>
       <p className="how">Рынок двугорбый: масса мелочи и хвост крупных. {filtered ? 'Контур — весь рынок за выборкой.' : ''}</p>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" onMouseLeave={() => tip.hide()}>

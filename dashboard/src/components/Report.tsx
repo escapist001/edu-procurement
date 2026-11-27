@@ -36,7 +36,7 @@ export function Report({ filtered, market }: { filtered: Row[]; market: Row[] })
   return (
     <>
       <button className="btn-ghost" onClick={() => window.print()}>
-        ⎙ Отчёт директору
+        Печатная сводка
       </button>
 
       <div className="print-report" aria-hidden>

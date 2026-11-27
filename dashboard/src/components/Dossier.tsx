@@ -56,7 +56,6 @@ export function Dossier({ all }: { all: Row[] }) {
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
             <div>
-              <div className="eyebrow"><span className="num">◎</span>Досье заказчика</div>
               <h2 style={{ marginBottom: 2 }}>{d.rows[0].c}</h2>
               <p className="how" style={{ marginBottom: 0 }}>
                 {d.region} · всего {num(d.count)} закупок на {moneyR(d.sum)} в выборке

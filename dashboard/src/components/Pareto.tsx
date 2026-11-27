@@ -36,7 +36,6 @@ export function Pareto({ rows }: { rows: Row[] }) {
 
   return (
     <div className="panel">
-      <div className="eyebrow"><span className="num">04</span>С кем · заказчики</div>
       <h2>Кто держит деньги: топ и концентрация</h2>
       <p className="how">Топ-15 заказчиков по сумме НМЦК + кумулятивная доля рынка. Клик по столбцу — фильтр.</p>
       {!top.length && <p className="how" style={{ padding: '40px 0', textAlign: 'center' }}>Под текущий фильтр заказчиков нет.</p>}

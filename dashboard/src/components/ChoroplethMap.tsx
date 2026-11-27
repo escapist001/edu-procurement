@@ -12,12 +12,12 @@ const W = 900, H = 450
 
 type Mode = 'money' | 'drop' | 'ease'
 const MODES: { k: Mode; label: string; how: string; hue: [number, number, number] }[] = [
-  { k: 'money', label: 'Деньги рынка', hue: [91, 141, 239],
-    how: 'Где сосредоточен бюджет на учебное оборудование — там объём заказа.' },
-  { k: 'drop', label: 'Конкуренция', hue: [242, 169, 59],
-    how: 'Медианное снижение цены на торгах — реальный исход из протоколов. Ярче = цены рубят сильнее (тесно, риск для маржи), бледнее = заходить спокойнее.' },
-  { k: 'ease', label: 'Лёгкость входа', hue: [70, 194, 203],
-    how: 'Где меньше закупок у единственного поставщика — честной заявкой зайти проще.' },
+  { k: 'money', label: 'Бюджет', hue: [127, 207, 181],
+    how: 'Сумма начальных цен закупок по региону заказчика.' },
+  { k: 'drop', label: 'Снижение цены', hue: [242, 169, 59],
+    how: 'Медианное снижение цены по протоколам. Для расчёта нужны исходы хотя бы трёх торгов.' },
+  { k: 'ease', label: 'Открытость', hue: [70, 194, 203],
+    how: 'Доля закупок, в которых заказчик использовал конкурентную процедуру.' },
 ]
 
 interface Feat { region: string; d: string; cx: number; cy: number; area: number }
@@ -44,7 +44,7 @@ export function ChoroplethMap({ rows, selected, onSelect }: {
 }) {
   const reduce = useReducedMotion()
   const tip = useTip()
-  const [mode, setMode] = useState<Mode>('drop')
+  const [mode, setMode] = useState<Mode>('money')
   const [raw, setRaw] = useState<{ type: string; features: unknown[] } | null>(null)
   const loaded = useRef(false)
 
@@ -161,7 +161,7 @@ export function ChoroplethMap({ rows, selected, onSelect }: {
     if (v == null) return 'rgba(255,255,255,0.03)' // нет данных
     const [r, g, b] = MODES.find((m) => m.k === mode)!.hue
     const t = Math.max(0.06, Math.min(1, norm(v)))
-    return `rgba(${r},${g},${b},${0.1 + t * 0.78})`
+    return `rgba(${r},${g},${b},${0.21 + t * 0.76})`
   }
 
   const cur = MODES.find((m) => m.k === mode)!
@@ -195,76 +195,93 @@ export function ChoroplethMap({ rows, selected, onSelect }: {
     )
   }
 
+  const ranked = useMemo(() => Object.entries(agg)
+    .map(([name, values]) => ({ name, value: metric(values) }))
+    .filter((r): r is { name: string; value: number } => r.value != null)
+    .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, 'ru'))
+    .slice(0, 5), [agg, metric])
+  const valueLabel = (value: number) => mode === 'money' ? moneyR(value) : pct(mode === 'ease' ? value * 100 : value, 1)
+
   return (
-    <div className="panel">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
-        <div>
-          <div className="eyebrow"><span className="num">01</span>Где · карта страны</div>
-          <h2 style={{ marginBottom: 2 }}>Куда заходить: рынок по регионам</h2>
-        </div>
-        <div className="seg">
+    <section className="atlas-panel" id="atlas" tabIndex={-1} aria-labelledby="atlas-title">
+      <div className="atlas-head">
+        <div><h2 id="atlas-title">Карта регионов</h2><p>{cur.how}</p></div>
+        <div className="seg" role="group" aria-label="Показатель карты">
           {MODES.map((m) => (
-            <button key={m.k} className={mode === m.k ? 'on' : ''} onClick={() => setMode(m.k)}>
+            <button key={m.k} aria-pressed={mode === m.k} className={mode === m.k ? 'on' : ''} onClick={() => setMode(m.k)}>
               {m.label}
             </button>
           ))}
         </div>
       </div>
-      <p className="how">{cur.how} Клик по региону — фильтр.</p>
+      <div className="atlas-body">
+        <div className="map-plate">
+          {!feats.length && <p className="how" style={{ padding: '80px 0', textAlign: 'center' }}>Загрузка карты…</p>}
 
-      {!feats.length && <p className="how" style={{ padding: '80px 0', textAlign: 'center' }}>Загрузка карты…</p>}
+          <svg aria-label="Карта субъектов России" viewBox={`0 0 ${W} ${vh}`} width="100%" style={{ display: feats.length ? 'block' : 'none' }}
+               onMouseLeave={() => tip.hide()}>
+            {feats.map((f, i) => {
+              const dim = selected && selected !== f.region
+              const active = selected === f.region
+              return (
+                <motion.path
+                  key={f.region}
+                  d={f.d}
+                  fill={fill(f.region)}
+                  stroke={active ? 'var(--amber)' : 'rgba(12,17,28,0.9)'}
+                  strokeWidth={active ? 1.6 : 0.5}
+                  style={{ cursor: 'pointer' }}
+                  initial={reduce ? false : { opacity: 0 }}
+                  animate={{ opacity: dim ? 0.35 : 1 }}
+                  transition={reduce ? { duration: 0 } : { duration: 0.4, delay: Math.min(i * 0.004, 0.5) }}
+                  onClick={() => onSelect(f.region)}
+                  onMouseMove={(e) => tip.show(e.clientX, e.clientY, tipFor(f.region))}
+                />
+              )
+            })}
+            {/* подписи крупнейших регионов */}
+            {labels.map((f) => (
+              <text key={'lb' + f.region} x={f.cx} y={f.cy} className="map-label"
+                    textAnchor="middle" dominantBaseline="middle"
+                    opacity={selected && selected !== f.region ? 0.25 : 1}>
+                {shortReg(f.region)}
+              </text>
+            ))}
+          </svg>
 
-      <svg viewBox={`0 0 ${W} ${vh}`} width="100%" style={{ display: feats.length ? 'block' : 'none' }}
-           onMouseLeave={() => tip.hide()}>
-        {feats.map((f, i) => {
-          const dim = selected && selected !== f.region
-          const active = selected === f.region
-          return (
-            <motion.path
-              key={f.region}
-              d={f.d}
-              fill={fill(f.region)}
-              stroke={active ? 'var(--amber)' : 'rgba(12,17,28,0.9)'}
-              strokeWidth={active ? 1.6 : 0.5}
-              style={{ cursor: 'pointer' }}
-              initial={reduce ? false : { opacity: 0 }}
-              animate={{ opacity: dim ? 0.35 : 1 }}
-              transition={reduce ? { duration: 0 } : { duration: 0.4, delay: Math.min(i * 0.004, 0.5) }}
-              onClick={() => onSelect(f.region)}
-              onMouseMove={(e) => tip.show(e.clientX, e.clientY, tipFor(f.region))}
-            />
-          )
-        })}
-        {/* подписи крупнейших регионов */}
-        {labels.map((f) => (
-          <text key={'lb' + f.region} x={f.cx} y={f.cy} className="map-label"
-                textAnchor="middle" dominantBaseline="middle"
-                opacity={selected && selected !== f.region ? 0.25 : 1}>
-            {shortReg(f.region)}
-          </text>
-        ))}
-      </svg>
-
-      {feats.length > 0 && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 6, flexWrap: 'wrap' }}>
-          {/* легенда-градиент */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span className="axis-txt" style={{ color: 'var(--dim)' }}>
-              {mode === 'money' ? 'меньше денег' : mode === 'drop' ? 'спокойно' : 'закрыто'}
-            </span>
-            <div style={{
-              width: 140, height: 9, borderRadius: 5,
-              background: `linear-gradient(90deg, rgba(${cur.hue[0]},${cur.hue[1]},${cur.hue[2]},0.12), rgba(${cur.hue[0]},${cur.hue[1]},${cur.hue[2]},0.9))`,
-            }} />
-            <span className="axis-txt" style={{ color: 'var(--dim)' }}>
-              {mode === 'money' ? money(hi) + ' ₽' : mode === 'drop' ? 'жёстко' : 'открыто'}
-            </span>
-          </div>
-          <span className="axis-txt" style={{ color: 'var(--dim)' }}>
-            {withData} регионов с данными · серые — вне выборки
-          </span>
+          {feats.length > 0 && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 6, flexWrap: 'wrap' }}>
+              {/* легенда-градиент */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span className="axis-txt" style={{ color: 'var(--dim)' }}>
+                  {mode === 'money' ? 'Меньший объём' : '0%'}
+                </span>
+                <div style={{
+                  width: 140, height: 9, borderRadius: 5,
+                  background: `linear-gradient(90deg, rgba(${cur.hue[0]},${cur.hue[1]},${cur.hue[2]},0.12), rgba(${cur.hue[0]},${cur.hue[1]},${cur.hue[2]},0.9))`,
+                }} />
+                <span className="axis-txt" style={{ color: 'var(--dim)' }}>
+                  {mode === 'money' ? money(hi) + ' ₽' : mode === 'drop' ? '40% и выше' : '100%'}
+                </span>
+              </div>
+              <span className="axis-txt" style={{ color: 'var(--dim)' }}>
+                Регионов с данными: {withData}
+              </span>
+            </div>
+          )}
         </div>
-      )}
-    </div>
+        <section className="region-ranking" aria-label="Рейтинг регионов">
+          <h3>{mode === 'money' ? 'Лидеры по бюджету' : mode === 'drop' ? 'Наибольшее снижение' : 'Открытые процедуры'}</h3>
+          {ranked.length ? <ol>{ranked.map((item, i) => (
+            <li key={item.name}>
+              <button onClick={() => onSelect(item.name)} aria-pressed={selected === item.name}>
+                <span className="rank-pos" aria-hidden="true">{i + 1}</span>
+                <span className="rank-name">{item.name}</span><strong>{valueLabel(item.value)}</strong>
+              </button>
+            </li>
+          ))}</ol> : <p>Для текущих фильтров нет наблюдений.</p>}
+        </section>
+      </div>
+    </section>
   )
 }

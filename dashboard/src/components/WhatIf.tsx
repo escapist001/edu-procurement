@@ -24,9 +24,6 @@ export function WhatIf({ filtered }: { filtered: Row[] }) {
 
   return (
     <div className="panel">
-      <div className="eyebrow">
-        <span className="num">↯</span>Симулятор · сколько принесёт
-      </div>
       <h2>What-if: выручка от захода в сегмент</h2>
       <p className="how">
         Прикидка под твою команду по текущему срезу рынка (фильтры выше). Задай два числа — цепочка ниже

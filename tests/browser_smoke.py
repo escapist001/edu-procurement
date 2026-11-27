@@ -24,9 +24,21 @@ def check_page(page, url, rows):
     page.route("**/*", lambda route: route.continue_()
                if urlsplit(route.request.url).hostname == "127.0.0.1" else route.abort())
     page.goto(url)
+    page.evaluate("document.fonts.ready")
     expect(page.get_by_role("heading", level=1).first).to_be_visible()
     expect(page.locator("svg .map-label").first).to_be_visible()
     field = page.get_by_role("combobox", name="Регион")
+    toggle = page.get_by_role("button", name="Все фильтры", exact=True)
+    expect(toggle).to_have_attribute("aria-expanded", "false", timeout=2500)
+    toggle.click()
+    expect(page.get_by_role("button", name="44-ФЗ", exact=True)).to_be_visible()
+    toggle.click()
+    ranking = page.get_by_role("region", name="Рейтинг регионов")
+    ranked_region = ranking.get_by_role("button").first
+    ranked_region.click()
+    expect(ranked_region).to_have_attribute("aria-pressed", "true")
+    expect(field).not_to_have_value("")
+    page.get_by_role("button", name="Сбросить", exact=True).click()
     field.press_sequentially("Алтайский")
     expect(field).to_have_value("Алтайский")
     assert "reg=" not in page.url
@@ -38,7 +50,19 @@ def check_page(page, url, rows):
 
     for width in (360, 390, 768, 1440):
         page.set_viewport_size({"width": width, "height": 850})
-        assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), width
+        for expanded in (False, True):
+            if expanded:
+                toggle.click()
+            dimensions = page.evaluate("() => [document.documentElement.clientWidth, document.documentElement.scrollWidth]")
+            assert dimensions[0] == dimensions[1], (width, expanded, dimensions)
+        toggle.click()
+
+    old_hash = urlsplit(page.url).fragment
+    page.get_by_role("button", name="Поставщики", exact=True).click()
+    expect(page.locator("#suppliers")).to_be_focused()
+    assert urlsplit(page.url).fragment == old_hash
+    page.get_by_role("button", name="Карта", exact=True).click()
+    expect(page.locator("#atlas")).to_be_focused()
 
     page.get_by_role("button", name="Сбросить", exact=True).click()
     expect(field).to_have_value("")

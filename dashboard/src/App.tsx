@@ -19,7 +19,6 @@ import { Histogram } from './components/Histogram'
 import { Pareto } from './components/Pareto'
 import { Dossier } from './components/Dossier'
 import { Competitors } from './components/Competitors'
-import { Scenarios } from './components/Scenarios'
 import { Report } from './components/Report'
 
 function parseHash(): Partial<Filters> | null {
@@ -52,7 +51,6 @@ function writeHash(f: Filters) {
 
 export default function App() {
   const s = useStore()
-  const [meta, setMeta] = useState<{ source: string; period: [string, string] } | null>(null)
   const [suppliers, setSuppliers] = useState<Supplier[]>([])
 
   const [loadError, setLoadError] = useState(false)
@@ -67,7 +65,6 @@ export default function App() {
       .then((d: RowsFile) => {
         const f = parseHash()   // читаем хэш ДО setData: setData триггерит writeHash и стирает его
         useStore.getState().setData(d.rows, d.generated_period)
-        setMeta({ source: d.source, period: d.generated_period })
         setSuppliers(d.suppliers ?? [])
         if (f) useStore.getState().hydrate(f)
       })
@@ -86,11 +83,7 @@ export default function App() {
     () => ([...new Set(s.rows.map((r) => r.rg).filter(Boolean))] as string[]).sort((a, b) => a.localeCompare(b, 'ru')),
     [s.rows],
   )
-  const numbers = useMemo(() => s.rows.map((r) => r.n), [s.rows])
-  const totals = useMemo(() => ({
-    sum: s.rows.reduce((a, r) => a + (r.p ?? 0), 0),
-    withOutcome: s.rows.filter((r) => r.dp != null).length,
-  }), [s.rows])
+  const withOutcome = useMemo(() => s.rows.filter((r) => r.dp != null).length, [s.rows])
   const anyFilter = !!hasFilter(filters)
 
   function exportCSV() {
@@ -119,27 +112,29 @@ export default function App() {
 
   return (
     <>
-      <Header source={meta?.source ?? ''} period={meta?.period ?? ['', '']} numbers={numbers}
-              records={s.rows.length} totalSum={totals.sum} withOutcome={totals.withOutcome} />
-      <FilterBar regions={regions} filtered={filtered} />
-      <div className="wrap">
+      <Header period={s.period} records={s.rows.length} withOutcome={withOutcome} />
+      <FilterBar regions={regions} />
+      <main className="wrap">
         <Kpis filtered={filtered} market={s.rows} />
-        <Scenarios />
+        <Dossier all={s.rows} />
+        <ChoroplethMap rows={regionRows} selected={s.region} onSelect={(r) => s.set('region', r)} />
         <div className="layout">
           <div className="col-main">
-            <Dossier all={s.rows} />
-            <ChoroplethMap rows={regionRows} selected={s.region} onSelect={(r) => s.set('region', r)} />
-            <Scoring filtered={filtered} market={s.rows} />
-            <WhatIf filtered={filtered} />
-            <div className="grid2">
-              <SeasonChart rows={monthRows} selected={s.month} onSelect={(m) => s.set('month', m)} />
-              <CancelChart rows={filtered} />
-            </div>
-            <div className="grid2">
-              <HeatMap rows={filtered} />
-              <Histogram rows={filtered} market={s.rows} filtered={anyFilter} />
-            </div>
-            <Competitors suppliers={suppliers} region={s.region} />
+            <section className="anchor-section" id="auctions" aria-label="Торги" tabIndex={-1}>
+              <Scoring filtered={filtered} market={s.rows} />
+              <WhatIf filtered={filtered} />
+              <div className="grid2">
+                <SeasonChart rows={monthRows} selected={s.month} onSelect={(m) => s.set('month', m)} />
+                <CancelChart rows={filtered} />
+              </div>
+              <div className="grid2">
+                <HeatMap rows={filtered} />
+                <Histogram rows={filtered} market={s.rows} filtered={anyFilter} />
+              </div>
+            </section>
+            <section className="anchor-section" id="suppliers" aria-label="Поставщики" tabIndex={-1}>
+              <Competitors suppliers={suppliers} region={s.region} />
+            </section>
             <Pareto rows={filtered} />
           </div>
           <Insights filtered={filtered} market={s.rows} />
@@ -148,24 +143,19 @@ export default function App() {
         <footer>
           <div>
             <b style={{ color: 'var(--muted)' }}>Данные.</b> Закупки учебного оборудования из ЕИС
-            (44-ФЗ + 223-ФЗ), период {meta?.period.join(" — ")}. Собраны оконным обходом расширенного поиска. Регион заказчика —
+            (44-ФЗ + 223-ФЗ), период {s.period.join(' — ')}. Собраны оконным обходом расширенного поиска. Регион заказчика —
             из структурных кодов (адрес и ИНН по справочнику ФНС), а не по названию. <b style={{ color: 'var(--muted)' }}>Снижение
             цены</b> — реальный исход торгов: НМЦК против предложения победителя из протоколов подведения итогов
             (получено для завершённых процедур 44-ФЗ).
           </div>
-          <div style={{ marginTop: 8 }}>
-            Стек: конвейер на Python (сбор, чистый регион, реальные снижения) → <code>rows.json</code>; дашборд —
-            Vite + React + TypeScript, собственные SVG-графики и полигональная карта на своей проекции, Framer Motion.
-            Все срезы считаются в браузере.
-          </div>
           <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
             <button className="btn-ghost" onClick={exportCSV}>
-              ⭳ Экспорт выборки в CSV
+              Экспорт выборки в CSV
             </button>
             <Report filtered={filtered} market={s.rows} />
           </div>
         </footer>
-      </div>
+      </main>
       <TipLayer />
     </>
   )

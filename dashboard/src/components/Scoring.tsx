@@ -20,9 +20,6 @@ export function Scoring({ filtered, market }: { filtered: Row[]; market: Row[] }
 
   return (
     <div className="panel">
-      <div className="eyebrow">
-        <span className="num">★</span>Скоринг · стоит ли заходить
-      </div>
       <h2>Оценка текущего среза</h2>
       <p className="how">Композитный балл привлекательности из пяти факторов. Каждый — из реальных полей ЕИС.</p>
 
