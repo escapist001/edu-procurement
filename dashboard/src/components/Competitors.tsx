@@ -3,26 +3,16 @@ import { useReducedMotion } from 'framer-motion'
 import { moneyR, pct } from '../lib/format'
 
 // Досье поставщиков-победителей: картотека по «Индексу угрозы» + разворот выбранного с
-// «Розой угрозы» (5 осей, перцентили по рынку) и рекомендацией «как играть». Концепт — Fable.
+// «Розой угрозы» (5 осей, перцентили по рынку) и рекомендацией «как играть».
 
-export interface Supplier {
-  inn: string; name: string; status: string
-  contracts: number; sum: number
-  customers: { name: string; sum: number; share: number }[]
-  top1_share: number; regions: string[]; region_count: number; home_share: number
-  drop_median: number | null; drop_n: number
-  recent: number; prev: number
-  axes: { price: number; volume: number; tempo: number; reach: number; entrench: number }
-  threat: number; rising: boolean; type: ArchType
-}
-type ArchType = 'damper' | 'insider' | 'giant' | 'entrencher' | 'sporadic'
+import type { Supplier, ArchType } from '../lib/types'
 
 const ARCH: Record<ArchType, { label: string; color: string }> = {
   damper: { label: 'Демпер', color: '#E4728F' },
-  insider: { label: 'Свой человек', color: '#F2A93B' },
+  insider: { label: 'Якорный заказчик', color: '#F2A93B' },
   giant: { label: 'Гигант', color: '#5B8DEF' },
-  entrencher: { label: 'Окопник', color: '#6B84B8' },
-  sporadic: { label: 'Спорадик', color: '#64748B' },
+  entrencher: { label: 'Локальный', color: '#6B84B8' },
+  sporadic: { label: 'Прочие', color: '#64748B' },
 }
 
 const AXES: { key: keyof Supplier['axes']; label: string }[] = [
@@ -49,7 +39,7 @@ export function Competitors({ suppliers, region }: { suppliers: Supplier[]; regi
         <div className="eyebrow"><span className="num">03</span>С кем · разведка конкурентов</div>
         <h2>Досье: конкуренты в регионе «{region}»</h2>
         <p className="how" style={{ padding: '30px 0' }}>
-          В выборке нет данных о победителях госзакупок в этом регионе. Сбрось фильтр региона, чтобы увидеть рынок целиком.
+          В срезе нет контрактов, для которых подтверждена связь с закупкой в этом регионе. Сбрось фильтр региона, чтобы увидеть рынок целиком.
         </p>
       </div>
     )
@@ -62,8 +52,8 @@ export function Competitors({ suppliers, region }: { suppliers: Supplier[]; regi
       <h2>{region ? `Досье: конкуренты в регионе «${region}»` : 'Досье: с кем столкнёшься на рынке'}</h2>
       <p className="how">
         {region
-          ? <>Победители госзакупок, активные в этом регионе, по <b>Индексу угрозы</b>. Кликни регион на карте, чтобы сменить, или сбрось фильтр.</>
-          : <>Реальные победители госзакупок из реестра контрактов, ранжированы по <b>Индексу угрозы</b>. Выбери — досье раскроет профиль и подскажет, как против него играть.</>}
+          ? <>Показаны до 15 поставщиков с подтверждённым контрактом в регионе. Балл и показатели досье рассчитаны по всем их контрактам в выборке.</>
+          : <>Первые 15 поставщиков из реестра контрактов по баллу за объём, темп, охват и снижение цены. Выбери поставщика, чтобы посмотреть расчёт.</>}
       </p>
 
       <div className="dos-grid">
@@ -107,7 +97,7 @@ export function Competitors({ suppliers, region }: { suppliers: Supplier[]; regi
               <Metric label="Индекс угрозы" value={String(s.threat)} tag={s.threat >= 66 ? 'высокий' : s.threat >= 40 ? 'средний' : 'низкий'} accent={threatColor(s.threat)} />
               <Metric label="Демпинг" value={s.drop_median != null ? pct(s.drop_median, 1) : 'н/д'}
                 tag={s.drop_median == null ? 'нет данных' : s.drop_median >= 15 ? 'демпер' : s.drop_median >= 5 ? 'умеренный' : 'премиальный'} />
-              <Metric label="Окопанность" value={pct(s.top1_share)} tag={s.top1_share >= 60 ? 'монополист у заказчика' : s.top1_share >= 30 ? 'ядро + периферия' : 'распылён'} />
+              <Metric label="Доля первого заказчика" value={pct(s.top1_share)} tag={s.top1_share >= 60 ? 'высокая концентрация' : s.top1_share >= 30 ? 'средняя концентрация' : 'низкая концентрация'} />
               <Metric label="Охват" value={`${s.region_count} рег.`} tag={s.region_count >= 8 ? 'федеральный' : s.region_count >= 3 ? 'межрегиональный' : 'локальный'} />
               <Metric label="Объём" value={moneyR(s.sum)} tag={`${s.contracts} контрактов`} />
               <Metric label="Темп 12 мес" value={`${s.recent} vs ${s.prev}`} tag={s.rising ? 'разгоняется' : s.recent < s.prev ? 'затухает' : 'стабилен'} />
@@ -118,7 +108,7 @@ export function Competitors({ suppliers, region }: { suppliers: Supplier[]; regi
             <div className="dos-cust">
               <div className="dos-lbl">Где закрепился · топ-заказчики</div>
               {s.customers.slice(0, 4).map((c) => (
-                <div key={c.name} className="dos-crow">
+                <div key={c.id} className="dos-crow">
                   <span className="dos-cname">{c.name}</span>
                   <span className="dos-cbar"><span style={{ width: `${c.share}%` }} /></span>
                   <span className="mono dos-cshare">{c.share}%</span>
@@ -142,19 +132,18 @@ function threatColor(t: number) {
 }
 
 function howToPlay(s: Supplier): string {
-  const away = s.regions.length ? `вне его регионов (${s.regions.slice(0, 3).join(', ')} — заняты)` : 'в регионах без него'
   const top = s.customers[0]?.name
   switch (s.type) {
     case 'damper':
-      return `Не воюй ценой — его медиана снижения ${s.drop_median != null ? pct(s.drop_median, 1) : 'высокая'}, съест твою маржу. Ищи заказчиков ${away}, где он не давит.`
+      return `Медианное снижение цены по связанным контрактам — ${pct(s.drop_median ?? 0, 1)}. Сверь с ним минимальную цену, при которой заказ окупится.`
     case 'insider':
-      return `${top ? `У «${top}» его не выбить` : 'Закреплён у ключевого заказчика'} (${s.top1_share}% его выручки, почти без снижения). Исключи из воронки, целься в регионы, где его нет.`
+      return `На ${top ? `заказчика «${top}»` : 'крупнейшего заказчика'} приходится ${s.top1_share}% объёма контрактов поставщика в выборке. Изучи требования следующих закупок этого заказчика.`
     case 'giant':
-      return `Федеральный универсал (${s.region_count} регионов, ${moneyR(s.sum)}). В лоб по объёму не взять — конкурируй нишей, сроками и локальным присутствием.`
+      return `Поставщик получил контракты в ${s.region_count} регионах. Сравни условия поставки и сроки в нужном регионе.`
     case 'entrencher':
-      return `Локальный монополист${s.regions[0] ? ` в регионе «${s.regions[0]}»` : ''} (${s.home_share}% дома). Не лезь на его поле — заходи в соседние регионы, где спрос есть, а его нет.`
+      return `Доля ведущего региона среди контрактов с известным регионом — ${s.home_share}%. Проверь, как часто поставщик встречается в интересующем тебя регионе.`
     default:
-      return `Разовый игрок (${s.contracts} ${s.contracts === 1 ? 'контракт' : 'контракта'}, без закрепления). Не системная угроза — планируй по более крупным конкурентам выше.`
+      return 'Сравни объём контрактов и состав заказчиков с другими поставщиками в этом сегменте.'
   }
 }
 

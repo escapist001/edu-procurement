@@ -94,7 +94,7 @@ export function Insights({ filtered, market }: { filtered: Row[]; market: Row[] 
     // Концентрация.
     const byC: Record<string, number> = {}
     filtered.forEach((r) => {
-      if (r.p != null) byC[r.c] = (byC[r.c] || 0) + (r.p as number)
+      if (r.p != null) byC[r.cid] = (byC[r.cid] || 0) + (r.p as number)
     })
     const top5 = Object.values(byC).sort((a, b) => b - a).slice(0, 5).reduce((a, b) => a + b, 0)
     const conc = sum ? Math.round((top5 / sum) * 100) : 0

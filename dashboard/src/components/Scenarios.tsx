@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Filters } from '../store'
 import { useStore } from '../store'
 import { num, moneyR } from '../lib/format'
-import { filterRows } from '../lib/agg'
+import { filterRows, customerLabel } from '../lib/agg'
 
 interface Scenario {
   name: string
@@ -26,7 +26,7 @@ export function Scenarios() {
   const save = () => {
     const f: Filters = { law: s.law, method: s.method, seg: s.seg, region: s.region, month: s.month, customer: s.customer, noOutliers: s.noOutliers }
     const rows = filterRows(s.rows, f)
-    const name = window.prompt('Название сценария:', s.region || s.customer || 'Мой рынок')
+    const name = window.prompt('Название сценария:', s.region || (s.customer && customerLabel(s.rows, s.customer)) || 'Мой рынок')
     if (!name) return
     const snap = { count: rows.length, sum: rows.reduce((a, r) => a + (r.p || 0), 0) }
     const next = [...load().filter((x) => x.name !== name), { name, f, snap }]

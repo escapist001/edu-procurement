@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useStore } from './store'
+import { hasFilter, useStore } from './store'
 import type { Filters } from './store'
-import type { RowsFile } from './lib/types'
+import type { RowsFile, Supplier } from './lib/types'
 import { filterRows, filterExcept } from './lib/agg'
 import { lawLabel } from './lib/format'
-import { TipLayer } from './lib/tooltip'
+import { TipLayer } from './components/TipLayer'
 import { Header } from './components/Header'
 import { FilterBar } from './components/FilterBar'
 import { Kpis } from './components/Kpis'
@@ -19,7 +19,6 @@ import { Histogram } from './components/Histogram'
 import { Pareto } from './components/Pareto'
 import { Dossier } from './components/Dossier'
 import { Competitors } from './components/Competitors'
-import type { Supplier } from './components/Competitors'
 import { Scenarios } from './components/Scenarios'
 import { Report } from './components/Report'
 
@@ -56,25 +55,33 @@ export default function App() {
   const [meta, setMeta] = useState<{ source: string; period: [string, string] } | null>(null)
   const [suppliers, setSuppliers] = useState<Supplier[]>([])
 
+  const [loadError, setLoadError] = useState(false)
+
   useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}rows.json`)
-      .then((r) => r.json())
-      .then((d: RowsFile & { suppliers?: Supplier[] }) => {
+    const controller = new AbortController()
+    fetch(`${import.meta.env.BASE_URL}rows.json`, { signal: controller.signal })
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status))
+        return r.json()
+      })
+      .then((d: RowsFile) => {
         const f = parseHash()   // читаем хэш ДО setData: setData триггерит writeHash и стирает его
         useStore.getState().setData(d.rows, d.generated_period)
         setMeta({ source: d.source, period: d.generated_period })
         setSuppliers(d.suppliers ?? [])
         if (f) useStore.getState().hydrate(f)
       })
-      .catch((e) => console.error('rows.json load failed', e))
+      .catch(() => { if (!controller.signal.aborted) setLoadError(true) })
     const unsub = useStore.subscribe((st) => writeHash(st))
-    return unsub
+    return () => { controller.abort(); unsub() }
   }, [])
 
-  const filters: Filters = { law: s.law, method: s.method, seg: s.seg, region: s.region, month: s.month, customer: s.customer, noOutliers: s.noOutliers }
-  const filtered = useMemo(() => filterRows(s.rows, filters), [s.rows, s.law, s.method, s.seg, s.region, s.month, s.customer, s.noOutliers])
-  const regionRows = useMemo(() => filterExcept(s.rows, filters, ['region']), [s.rows, s.law, s.method, s.seg, s.month, s.customer, s.noOutliers])
-  const monthRows = useMemo(() => filterExcept(s.rows, filters, ['month']), [s.rows, s.law, s.method, s.seg, s.region, s.customer, s.noOutliers])
+  const { law, method, seg, region, month, customer, noOutliers } = s
+  const filters = useMemo<Filters>(() => ({ law, method, seg, region, month, customer, noOutliers }),
+    [law, method, seg, region, month, customer, noOutliers])
+  const filtered = useMemo(() => filterRows(s.rows, filters), [s.rows, filters])
+  const regionRows = useMemo(() => filterExcept(s.rows, filters, ['region']), [s.rows, filters])
+  const monthRows = useMemo(() => filterExcept(s.rows, filters, ['month']), [s.rows, filters])
   const regions = useMemo(
     () => ([...new Set(s.rows.map((r) => r.rg).filter(Boolean))] as string[]).sort((a, b) => a.localeCompare(b, 'ru')),
     [s.rows],
@@ -84,16 +91,16 @@ export default function App() {
     sum: s.rows.reduce((a, r) => a + (r.p ?? 0), 0),
     withOutcome: s.rows.filter((r) => r.dp != null).length,
   }), [s.rows])
-  const anyFilter = !!(s.law.length || s.method.length || s.seg.length || s.region || s.month || s.customer || s.noOutliers)
+  const anyFilter = !!hasFilter(filters)
 
   function exportCSV() {
-    const head = ['number', 'law', 'method', 'price_rub', 'region', 'month', 'stage', 'customer']
+    const head = ['number', 'law', 'method', 'price_rub', 'region', 'month', 'stage', 'customer', 'customer_id']
     const esc = (v: unknown) => {
       const t = v == null ? '' : String(v)
       return /[",;\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t
     }
     const lines = [head.join(';')].concat(
-      filtered.map((r) => [r.n, lawLabel(r.law), r.mt, r.p ?? '', r.rg ?? '', r.mo ?? '', r.st, r.c].map(esc).join(';')),
+      filtered.map((r) => [r.n, lawLabel(r.law), r.mt, r.p ?? '', r.rg ?? '', r.mo ?? '', r.st, r.c, r.cid].map(esc).join(';')),
     )
     const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' })
     const a = document.createElement('a')
@@ -103,6 +110,9 @@ export default function App() {
     URL.revokeObjectURL(a.href)
   }
 
+  if (loadError) {
+    return <main className="wrap"><p role="alert">Не удалось загрузить данные.</p><button className="btn-ghost" onClick={() => location.reload()}>Повторить</button></main>
+  }
   if (!s.ready) {
     return <div style={{ padding: 60, color: '#94A3BF', fontFamily: 'JetBrains Mono, monospace' }}>Загрузка данных…</div>
   }
@@ -111,7 +121,7 @@ export default function App() {
     <>
       <Header source={meta?.source ?? ''} period={meta?.period ?? ['', '']} numbers={numbers}
               records={s.rows.length} totalSum={totals.sum} withOutcome={totals.withOutcome} />
-      <FilterBar regions={regions} />
+      <FilterBar regions={regions} filtered={filtered} />
       <div className="wrap">
         <Kpis filtered={filtered} market={s.rows} />
         <Scenarios />
@@ -137,11 +147,11 @@ export default function App() {
 
         <footer>
           <div>
-            <b style={{ color: 'var(--muted)' }}>Данные.</b> 10 022 закупки учебного оборудования из ЕИС
-            (44-ФЗ + 223-ФЗ), период с 2024 года. Собраны оконным обходом расширенного поиска. Регион заказчика —
+            <b style={{ color: 'var(--muted)' }}>Данные.</b> Закупки учебного оборудования из ЕИС
+            (44-ФЗ + 223-ФЗ), период {meta?.period.join(" — ")}. Собраны оконным обходом расширенного поиска. Регион заказчика —
             из структурных кодов (адрес и ИНН по справочнику ФНС), а не по названию. <b style={{ color: 'var(--muted)' }}>Снижение
             цены</b> — реальный исход торгов: НМЦК против предложения победителя из протоколов подведения итогов
-            (получено для завершённых процедур 44-ФЗ). Ценовые сегменты — по порогам 44-ФЗ.
+            (получено для завершённых процедур 44-ФЗ).
           </div>
           <div style={{ marginTop: 8 }}>
             Стек: конвейер на Python (сбор, чистый регион, реальные снижения) → <code>rows.json</code>; дашборд —

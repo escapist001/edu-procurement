@@ -1,7 +1,7 @@
 // Фильтрация и агрегации выборки — всё считается на клиенте.
 import type { Row } from './types'
 import type { Filters } from '../store'
-import { segOf, median, MEGA, METHOD_ORDER, SEGS } from './format'
+import { segOf, MEGA, METHOD_ORDER, SEGS } from './format.ts'
 
 export function passes(r: Row, f: Filters): boolean {
   if (f.law.length && !f.law.includes(r.law)) return false
@@ -12,7 +12,8 @@ export function passes(r: Row, f: Filters): boolean {
   }
   if (f.region && r.rg !== f.region) return false
   if (f.month && r.mo !== f.month) return false
-  if (f.customer && r.c !== f.customer) return false
+  // Старые ссылки и сохранённые сценарии использовали подпись группы.
+  if (f.customer && r.cid !== f.customer && r.c !== f.customer) return false
   if (f.noOutliers && r.p != null && r.p >= MEGA) return false
   return true
 }
@@ -30,32 +31,6 @@ export function filterExcept(rows: Row[], f: Filters, except: (keyof Filters)[])
   return rows.filter((r) => passes(r, f2))
 }
 export const priced = (rows: Row[]) => rows.filter((r) => r.p != null).map((r) => r.p as number)
-
-// Регионы: объём, медиана чека, число лотов, доминирующий способ.
-export interface RegionPoint {
-  name: string
-  sum: number
-  med: number
-  count: number
-  dom: string
-}
-export function regionAgg(rows: Row[]): RegionPoint[] {
-  const by: Record<string, { sum: number; prices: number[]; meth: Record<string, number> }> = {}
-  for (const r of rows) {
-    if (!r.rg || r.p == null) continue
-    ;(by[r.rg] ||= { sum: 0, prices: [], meth: {} })
-    by[r.rg].sum += r.p
-    by[r.rg].prices.push(r.p)
-    by[r.rg].meth[r.mt] = (by[r.rg].meth[r.mt] || 0) + 1
-  }
-  return Object.entries(by).map(([name, o]) => ({
-    name,
-    sum: o.sum,
-    med: median(o.prices),
-    count: o.prices.length,
-    dom: Object.entries(o.meth).sort((a, b) => b[1] - a[1])[0][0],
-  }))
-}
 
 export function monthAgg(rows: Row[]): { key: string; count: number; sum: number }[] {
   const by: Record<string, { count: number; sum: number }> = {}
@@ -99,17 +74,20 @@ export function histBins(prices: number[]): number[] {
   return b
 }
 
-export function paretoAgg(rows: Row[]): { c: string; sum: number; n: number }[] {
-  const by: Record<string, { sum: number; n: number }> = {}
+export function customerLabel(rows: Row[], key: string): string {
+  return rows.find((r) => r.cid === key)?.c ?? `сохранённая группа «${key}»`
+}
+
+export function paretoAgg(rows: Row[]) {
+  const by = new Map<string, { cid: string; c: string; sum: number; n: number }>()
   for (const r of rows) {
     if (r.p == null) continue
-    ;(by[r.c] ||= { sum: 0, n: 0 })
-    by[r.c].sum += r.p
-    by[r.c].n++
+    const customer = by.get(r.cid) ?? { cid: r.cid, c: r.c, sum: 0, n: 0 }
+    customer.sum += r.p
+    customer.n++
+    by.set(r.cid, customer)
   }
-  return Object.entries(by)
-    .map(([c, o]) => ({ c, sum: o.sum, n: o.n }))
-    .sort((a, b) => b.sum - a.sum)
+  return [...by.values()].sort((a, b) => b.sum - a.sum)
 }
 
 // Матрица способ × ценовой сегмент.

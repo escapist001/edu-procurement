@@ -49,10 +49,10 @@ export function Pareto({ rows }: { rows: Row[] }) {
         ))}
         {top.map((t, i) => {
           const bx = xb(String(i)) || 0
-          const dim = s.customer && s.customer !== t.c
+          const dim = s.customer && s.customer !== t.cid
           return (
             <motion.rect
-              key={t.c}
+              key={t.cid}
               x={bx}
               width={xb.bandwidth()}
               rx={3}
@@ -61,7 +61,7 @@ export function Pareto({ rows }: { rows: Row[] }) {
               initial={{ y: H - PB, height: 0 }}
               animate={{ y: yL(t.sum), height: H - PB - yL(t.sum) }}
               transition={{ duration: 0.5, ease: 'easeOut', delay: i * 0.015 }}
-              onClick={() => s.set('customer', t.c)}
+              onClick={() => s.set('customer', t.cid)}
               onMouseMove={(e) =>
                 tip.show(e.clientX, e.clientY, (
                   <>

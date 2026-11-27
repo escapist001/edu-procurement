@@ -10,7 +10,8 @@ export function Dossier({ all }: { all: Row[] }) {
 
   const d = useMemo(() => {
     if (!customer) return null
-    const rows = all.filter((r) => r.c === customer)
+    const rows = all.filter((r) => r.cid === customer)
+    if (!rows.length) return null
     const priced = rows.filter((r) => r.p != null).map((r) => r.p as number)
     const sum = priced.reduce((a, b) => a + b, 0)
     const methods: Record<string, number> = {}
@@ -56,7 +57,7 @@ export function Dossier({ all }: { all: Row[] }) {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
             <div>
               <div className="eyebrow"><span className="num">◎</span>Досье заказчика</div>
-              <h2 style={{ marginBottom: 2 }}>{customer}</h2>
+              <h2 style={{ marginBottom: 2 }}>{d.rows[0].c}</h2>
               <p className="how" style={{ marginBottom: 0 }}>
                 {d.region} · всего {num(d.count)} закупок на {moneyR(d.sum)} в выборке
               </p>

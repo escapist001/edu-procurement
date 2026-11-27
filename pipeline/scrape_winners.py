@@ -10,7 +10,7 @@
 
 Собираем окнами по дате контракта (портал отдаёт ~1000 на запрос). Возобновляемо.
 
-Запуск:  python scrape_winners.py --target 3000
+Запуск:  python -m pipeline.scrape_winners --target 3000
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ import re
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
-import eis
+from . import eis
 
 LIST_URL = f"{eis.HOST}/epz/contract/search/results.html"
 CARD_URL = f"{eis.HOST}/epz/contract/contractCard/common-info.html"

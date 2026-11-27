@@ -26,6 +26,7 @@ export function HeatMap({ rows }: { rows: Row[] }) {
       <div className="eyebrow"><span className="num">03</span>Как войти · матрица</div>
       <h2>Способ × размер чека</h2>
       <p className="how">Число лотов в ячейке, заливка — интенсивность. Клик — двойной фильтр (способ + сегмент).</p>
+      <div className="table-scroll">
       <table className="heat" onMouseLeave={() => tip.hide()}>
         <thead>
           <tr>
@@ -73,6 +74,7 @@ export function HeatMap({ rows }: { rows: Row[] }) {
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   )
 }

@@ -2,13 +2,12 @@
 eis.py — общее ядро для сбора данных из ЕИС (zakupki.gov.ru).
 
 Здесь лежит то, что нужно всем этапам конвейера сбора:
-  • настроенная HTTP-сессия (нужный User-Agent, отключённая проверка TLS);
+  • настроенная HTTP-сессия (User-Agent и стандартная проверка TLS);
   • функция get() с повторами при сетевых сбоях и вежливой паузой;
   • справочник кодов субъектов РФ (первые 2 цифры ИНН/ОКТМО → название региона);
   • мелкие утилиты разбора (цена, регион по коду).
 
-Почему TLS без проверки: сертификат ЕИС выдан российским УЦ, которого нет в стандартном
-хранилище Python. Данные полностью открытые, поэтому verify=False здесь оправдан.
+Для собственного набора доверенных УЦ requests читает переменную REQUESTS_CA_BUNDLE.
 
 Конвейер сбора (каждый этап — отдельный скрипт, промежуточные данные на диске,
 обрыв не теряет прогресс):
@@ -17,7 +16,7 @@ eis.py — общее ядро для сбора данных из ЕИС (zakup
   2. resolve_regions.py — по уникальным заказчикам → data/orgs.json (ИНН/ОКТМО/регион);
   3. scrape_outcomes.py — по завершённым закупкам → data/outcomes.csv (финальная цена,
                           снижение, победитель);
-  4. build.py           — объединяет всё → docs/rows.json + агрегаты для дашборда.
+  4. build.py           — объединяет всё → dashboard/public/rows.json.
 """
 
 from __future__ import annotations
@@ -27,12 +26,9 @@ import time
 from pathlib import Path
 
 import requests
-import urllib3
 from bs4 import BeautifulSoup
 
-urllib3.disable_warnings()
-
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 DATA.mkdir(exist_ok=True)
 
@@ -61,7 +57,7 @@ def get(session: requests.Session, url: str, *, params=None,
     """
     for attempt in range(1, retries + 1):
         try:
-            r = session.get(url, params=params, timeout=timeout, verify=False,
+            r = session.get(url, params=params, timeout=timeout,
                             allow_redirects=True)
             if r.status_code == 429:
                 wait = 15 * attempt
@@ -71,7 +67,9 @@ def get(session: requests.Session, url: str, *, params=None,
             r.raise_for_status()
             time.sleep(pause)
             return r
-        except Exception as exc:                       # noqa: BLE001 — сеть капризна
+        except requests.exceptions.SSLError:
+            raise
+        except requests.RequestException:
             wait = pause * attempt * 2
             time.sleep(wait)
     return None

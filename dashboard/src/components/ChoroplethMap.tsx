@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import type { Row } from '../lib/types'
 import { median, money, moneyR, num, pct } from '../lib/format'
@@ -123,12 +123,12 @@ export function ChoroplethMap({ rows, selected, onSelect }: {
     return by
   }, [rows])
 
-  const metric = (a: Agg | undefined): number | null => {
+  const metric = useCallback((a: Agg | undefined): number | null => {
     if (!a || !a.count) return null
     if (mode === 'money') return a.sum
     if (mode === 'drop') return a.drops.length >= 3 ? median(a.drops) : null
     return a.count ? 1 - a.single / a.count : null
-  }
+  }, [mode])
 
   // Нормировка интенсивности заливки:
   //  • деньги распределены крайне неравно (Москва vs глубинка) — по логарифму цвет сливается,
@@ -154,7 +154,7 @@ export function ChoroplethMap({ rows, selected, onSelect }: {
       return v                                          // ease уже 0..1
     }
     return { norm, hi: max }
-  }, [feats, agg, mode])
+  }, [feats, agg, mode, metric])
 
   const fill = (region: string) => {
     const v = metric(agg[region])
@@ -173,8 +173,7 @@ export function ChoroplethMap({ rows, selected, onSelect }: {
       .filter((f) => metric(agg[f.region]) != null && f.area > 1400)
       .sort((a, b) => b.area - a.area)
       .slice(0, 11)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [feats, agg, mode])
+  }, [feats, agg, metric])
 
   const tipFor = (region: string) => {
     const a = agg[region]

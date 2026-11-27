@@ -18,7 +18,7 @@
 Устойчивость: результат дописывается в data/base.csv после каждой страницы; при повторном
 запуске уже собранные номера подхватываются из файла (возобновление, а не сбор заново).
 
-Запуск:  python scrape_list.py --target 10000 --since 2024-01 --until 2026-07
+Запуск:  python -m pipeline.scrape_list --target 10000 --since 2024-01 --until 2026-07
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ import argparse
 import csv
 import re
 
-import eis
+from . import eis
 
 BASE_URL = f"{eis.HOST}/epz/order/extendedsearch/results.html"
 OUT = eis.DATA / "base.csv"

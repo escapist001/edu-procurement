@@ -1,3 +1,4 @@
+import { customerLabel } from '../lib/agg'
 import type { Row } from '../lib/types'
 import { useStore } from '../store'
 import { lawLabel, median, methodShort, moneyR, monLabel, num, pct, SEGS } from '../lib/format'
@@ -12,7 +13,7 @@ export function Report({ filtered, market }: { filtered: Row[]; market: Row[] })
   if (s.seg.length) desc.push('чек ' + s.seg.map((k) => SEGS.find((x) => x.k === k)?.label).join(', '))
   if (s.region) desc.push('регион ' + s.region)
   if (s.month) desc.push('месяц ' + monLabel(s.month))
-  if (s.customer) desc.push('заказчик ' + s.customer)
+  if (s.customer) desc.push('заказчик ' + customerLabel(market, s.customer))
   const scope = desc.length ? desc.join('; ') : 'весь рынок учебного оборудования'
 
   const priced = filtered.filter((r) => r.p != null).map((r) => r.p as number)

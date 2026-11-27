@@ -1,20 +1,22 @@
-import { useMemo } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore } from '../store'
-import { filterRows } from '../lib/agg'
+import type { Row } from '../lib/types'
+import { customerLabel } from '../lib/agg'
 import { SEGS, lawLabel, methodShort, METHOD_ORDER, monLabel, moneyR, num } from '../lib/format'
 
-export function FilterBar({ regions }: { regions: string[] }) {
+export function FilterBar({ regions, filtered }: { regions: string[]; filtered: Row[] }) {
   const s = useStore()
-  const filtered = useMemo(() => filterRows(s.rows, s), [s.rows, s.law, s.method, s.seg, s.region, s.month, s.customer, s.noOutliers])
+  const [draft, setDraft] = useState(s.region ?? '')
+  useEffect(() => setDraft(s.region ?? ''), [s.region])
   const sum = filtered.reduce((a, r) => a + (r.p || 0), 0)
 
   const chips: { key: string; label: string; clear: () => void }[] = []
   s.law.forEach((k) => chips.push({ key: 'law' + k, label: lawLabel(k), clear: () => s.toggle('law', k) }))
   s.method.forEach((k) => chips.push({ key: 'm' + k, label: k, clear: () => s.toggle('method', k) }))
-  s.seg.forEach((k) => chips.push({ key: 'seg' + k, label: SEGS.find((x) => x.k === k)!.label, clear: () => s.toggle('seg', k) }))
+  s.seg.forEach((k) => chips.push({ key: 'seg' + k, label: (SEGS.find((x) => x.k === k)?.label ?? k), clear: () => s.toggle('seg', k) }))
   if (s.region) chips.push({ key: 'rg', label: 'Регион: ' + s.region, clear: () => s.set('region', null) })
   if (s.month) chips.push({ key: 'mo', label: 'Месяц: ' + monLabel(s.month), clear: () => s.set('month', null) })
-  if (s.customer) chips.push({ key: 'c', label: 'Заказчик: ' + s.customer, clear: () => s.set('customer', null) })
+  if (s.customer) chips.push({ key: 'c', label: 'Заказчик: ' + customerLabel(s.rows, s.customer), clear: () => s.set('customer', null) })
   if (s.noOutliers) chips.push({ key: 'out', label: 'без мегалотов', clear: () => s.toggleOutliers() })
 
   return (
@@ -57,10 +59,14 @@ export function FilterBar({ regions }: { regions: string[] }) {
               <input
                 list="regions"
                 placeholder="все регионы"
-                value={s.region ?? ''}
+                aria-label="Регион"
+                value={draft}
+                onBlur={() => setDraft(s.region ?? '')}
                 onChange={(e) => {
-                  const v = e.target.value.trim()
-                  s.set('region', regions.includes(v) ? v : null)
+                  const value = e.target.value
+                  setDraft(value)
+                  const match = regions.find((r) => r.toLocaleLowerCase('ru') === value.trim().toLocaleLowerCase('ru'))
+                  if (!value || match) s.hydrate({ region: match ?? null })
                 }}
               />
               <datalist id="regions">
@@ -82,7 +88,7 @@ export function FilterBar({ regions }: { regions: string[] }) {
             <span className="count">
               <b>{num(filtered.length)}</b> из {num(s.rows.length)} · {moneyR(sum)}
             </span>
-            <button className="btn-ghost" onClick={s.reset}>
+            <button className="btn-ghost" onClick={() => { setDraft(''); s.reset() }}>
               Сбросить
             </button>
           </div>

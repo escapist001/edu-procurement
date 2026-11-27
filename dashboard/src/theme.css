@@ -98,7 +98,8 @@ h1.title .amber { color: var(--amber); }
 .tip .r { font-family: 'JetBrains Mono', monospace; color: var(--muted); }
 .tip .r b { color: var(--amber); }
 
-/* Теплокарта */
+/* На узком экране прокручивается только матрица, подписи остаются читаемыми. */
+.table-scroll { overflow-x: auto; }
 .heat { width: 100%; border-collapse: separate; border-spacing: 3px; }
 .heat th { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 500; color: var(--dim);
   text-transform: uppercase; padding: 4px 6px; text-align: center; white-space: nowrap; }
@@ -115,9 +116,19 @@ footer code { background: var(--surface); padding: 1px 6px; border-radius: 4px; 
 
 @media (max-width: 1000px) {
   .layout { grid-template-columns: 1fr; } .insights { position: static; }
-  .kpis { grid-template-columns: repeat(2, 1fr); } .grid2 { grid-template-columns: 1fr; }
+  .kpis { grid-template-columns: repeat(2, 1fr); } .grid2 { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 560px) { .kpis { grid-template-columns: 1fr; } .fb-right { margin-left: 0; width: 100%; } }
+@media (max-width: 760px) {
+  .filterbar { position: static; }
+  .fb-group, .seg { flex-wrap: wrap; max-width: 100%; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .wrap { padding-inline: 14px; }
+  .kpis { grid-template-columns: minmax(0, 1fr); }
+  .fb-right { margin-left: 0; width: 100%; flex-wrap: wrap; }
+  .panel { padding: 14px; min-width: 0; }
+}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 4px; }
 

@@ -11,7 +11,7 @@
 data/orgs.json. Повторный запуск не перезапрашивает уже известных — возобновление.
 Сетевые запросы (только для 44-ФЗ) идут пулом потоков: портал терпит вежливый параллелизм.
 
-Запуск:  python resolve_regions.py
+Запуск:  python -m pipeline.resolve_regions
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ import re
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
-import eis
+from . import eis
 
 BASE = eis.DATA / "base.csv"
 CACHE = eis.DATA / "orgs.json"
@@ -59,7 +59,7 @@ def region_for_inn(inn: str) -> dict:
     return {"inn": inn, "place": "", "region": eis.region_from_inn(inn) or "Не определён"}
 
 
-def resolve_spz(session, org_ref: str) -> dict:
+def resolve_spz(session, org_ref: str) -> dict | None:
     """Открыть карточку 44-ФЗ заказчика → «Место нахождения» → субъект РФ.
 
     Основной источник — адрес (фактический субъект деятельности). Если субъект из адреса
@@ -68,7 +68,7 @@ def resolve_spz(session, org_ref: str) -> dict:
     code = org_ref.split(":", 1)[1]
     r = eis.get(session, ORG_URL, params={"organizationCode": code}, pause=0.25)
     if r is None:
-        return {"inn": "", "place": "", "region": "Не определён"}
+        return None
     sp = eis.soup(r.text)
     place = _labelled_value(sp, "Место нахождения")
     inn = _labelled_value(sp, "ИНН")
@@ -98,10 +98,10 @@ def main(workers: int = 6):
     done = [0]
 
     def work(ref):
-        try:
-            info = resolve_spz(session, ref)
-        except Exception as exc:                       # один сбой не должен ронять всё
-            info = {"inn": "", "place": "", "region": "Не определён", "err": str(exc)[:60]}
+        info = resolve_spz(session, ref)
+        if info is None:
+            # Сетевой сбой станет новой попыткой при следующем запуске.
+            return
         with _lock:
             cache[ref] = info
             done[0] += 1

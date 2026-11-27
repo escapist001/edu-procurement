@@ -6,16 +6,16 @@
 для обзорной карты субкилометровая точность избыточна, а вес файла критичен для веба.
 
 Вход:  data/russia.geojson (скачивается отдельно)
-Выход: dashboard/public/regions.geojson  (+ docs/regions.geojson)
+Выход: dashboard/public/regions.geojson
 
-Запуск:  python prepare_map.py
+Запуск:  python -m pipeline.prepare_map
 """
 
 from __future__ import annotations
 
 import json
 
-import eis
+from . import eis
 
 SRC = eis.DATA / "russia.geojson"
 COORD_PREC = 2          # знаков после запятой (~1 км) — достаточно для обзора
@@ -111,10 +111,9 @@ def main():
     fc = {"type": "FeatureCollection", "features": out_feats}
     payload = json.dumps(fc, ensure_ascii=False, separators=(",", ":"))
 
-    for rel in ("dashboard/public/regions.geojson", "docs/regions.geojson"):
-        out = eis.ROOT / rel
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(payload, encoding="utf-8")
+    out = eis.ROOT / "dashboard/public/regions.geojson"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(payload, encoding="utf-8")
 
     size_kb = len(payload.encode("utf-8")) / 1024
     print(f"Регионов на карте: {len(out_feats)} | не сматчено: {unmatched}")
