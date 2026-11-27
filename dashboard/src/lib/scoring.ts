@@ -3,7 +3,7 @@
 import type { Row } from './types'
 import { median, moneyR, pct } from './format'
 
-export interface Factor {
+interface Factor {
   label: string
   points: number   // фактический вклад в балл
   max: number      // максимум по фактору

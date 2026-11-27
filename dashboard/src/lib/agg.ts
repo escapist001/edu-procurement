@@ -3,7 +3,7 @@ import type { Row } from './types'
 import type { Filters } from '../store'
 import { segOf, MEGA, METHOD_ORDER, SEGS } from './format.ts'
 
-export function passes(r: Row, f: Filters): boolean {
+function passes(r: Row, f: Filters): boolean {
   if (f.law.length && !f.law.includes(r.law)) return false
   if (f.method.length && !f.method.includes(r.mt)) return false
   if (f.seg.length) {
@@ -58,7 +58,7 @@ export function cancelByMethod(rows: Row[]): { m: string; pct: number; cancel: n
     .sort((a, b) => b.pct - a.pct)
 }
 
-export const HBINS: [number, number][] = [
+const HBINS: [number, number][] = [
   [0, 1e5], [1e5, 3e5], [3e5, 6e5], [6e5, 1e6],
   [1e6, 3e6], [3e6, 1e7], [1e7, 3e7], [3e7, Infinity],
 ]

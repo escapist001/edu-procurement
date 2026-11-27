@@ -1,6 +1,6 @@
 // Форматтеры, шкалы-константы и палитра. Русская типографика чисел.
 
-export const NBSP = ' '
+const NBSP = ' '
 
 export function money(n: number): string {
   n = n || 0
@@ -20,15 +20,6 @@ export function median(arr: number[]): number {
   const m = s.length >> 1
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
 }
-export function quantile(sortedAsc: number[], q: number): number {
-  if (!sortedAsc.length) return 0
-  const pos = (sortedAsc.length - 1) * q
-  const lo = Math.floor(pos)
-  const hi = Math.ceil(pos)
-  if (lo === hi) return sortedAsc[lo]
-  return sortedAsc[lo] + (sortedAsc[hi] - sortedAsc[lo]) * (pos - lo)
-}
-export const mean = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0)
 
 const MON = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
 export function monLabel(ym: string | null): string {
