@@ -314,3 +314,6 @@ footer code { background: var(--surface); padding: 1px 6px; border-radius: 4px; 
   stroke-width: 2.4px;
   pointer-events: none;
 }
+.cohort-review{margin:20px 0}.cohort-actions{display:flex;flex-wrap:wrap;gap:8px}.cohort-context,.cohort-notes,.cohort-review details{color:var(--muted);font-size:12px;line-height:1.65}.cohort-table{width:100%;border-collapse:collapse;font-size:13px}.cohort-table th,.cohort-table td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}.cohort-table tbody th{font-weight:500}.cohort-table thead{color:var(--amber)}.cohort-warning{color:var(--amber)}.cohort-review summary{cursor:pointer;color:var(--text);padding:10px 0}.cohort-review button:focus-visible,.cohort-review summary:focus-visible{outline:2px solid var(--amber);outline-offset:3px}.cohort-review button:disabled{opacity:.5;cursor:default}@media(max-width:650px){.cohort-table-wrap{overflow-x:auto}.cohort-table{min-width:540px;font-size:12px}.cohort-actions button{flex:1 1 160px}}
+
+.cohort-scroll-note{display:none}.cohort-table-wrap:focus-visible{outline:2px solid var(--amber);outline-offset:3px}@media(max-width:650px){.cohort-scroll-note{display:block;color:var(--dim);font-size:11px}}
