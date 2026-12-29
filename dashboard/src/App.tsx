@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { hasFilter, useStore } from './store'
 import type { Filters } from './store'
 import type { RowsFile, Supplier } from './lib/types'
-import { filterRows, filterExcept } from './lib/agg'
-import { lawLabel } from './lib/format'
+import { filterRows, filterExcept, customerLabel } from './lib/agg'
+import { lawLabel, SEGS } from './lib/format'
 import { TipLayer } from './components/TipLayer'
 import { Header } from './components/Header'
 import { FilterBar } from './components/FilterBar'
@@ -20,6 +20,7 @@ import { Pareto } from './components/Pareto'
 import { Dossier } from './components/Dossier'
 import { Competitors } from './components/Competitors'
 import { Report } from './components/Report'
+import { CohortReview } from './components/CohortReview'
 
 function parseHash(): Partial<Filters> | null {
   const h = location.hash.replace(/^#/, '')
@@ -116,6 +117,7 @@ export default function App() {
       <FilterBar regions={regions} />
       <main className="wrap">
         <Kpis filtered={filtered} market={s.rows} />
+        <CohortReview rows={filtered} filters={filters} restore={s.hydrate} context={[...s.law.map(lawLabel), ...s.method, ...s.seg.map(key => SEGS.find(segment => segment.k === key)?.label ?? key), s.region, s.month, s.customer ? customerLabel(s.rows, s.customer) : '', s.noOutliers ? 'без мегалотов' : ''].filter(Boolean).join(' · ') || 'вся сохранённая выборка'} />
         <Dossier all={s.rows} />
         <ChoroplethMap rows={regionRows} selected={s.region} onSelect={(r) => s.set('region', r)} />
         <div className="layout">
