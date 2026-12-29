@@ -21,6 +21,8 @@ import { Dossier } from './components/Dossier'
 import { Competitors } from './components/Competitors'
 import { Report } from './components/Report'
 import { CohortReview } from './components/CohortReview'
+import { Register } from './components/Register'
+import { downloadPurchases } from './lib/register'
 
 function parseHash(): Partial<Filters> | null {
   const h = location.hash.replace(/^#/, '')
@@ -87,23 +89,6 @@ export default function App() {
   const withOutcome = useMemo(() => s.rows.filter((r) => r.dp != null).length, [s.rows])
   const anyFilter = !!hasFilter(filters)
 
-  function exportCSV() {
-    const head = ['number', 'law', 'method', 'price_rub', 'region', 'month', 'stage', 'customer', 'customer_id']
-    const esc = (v: unknown) => {
-      const t = v == null ? '' : String(v)
-      return /[",;\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t
-    }
-    const lines = [head.join(';')].concat(
-      filtered.map((r) => [r.n, lawLabel(r.law), r.mt, r.p ?? '', r.rg ?? '', r.mo ?? '', r.st, r.c, r.cid].map(esc).join(';')),
-    )
-    const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `goszakaz_${filtered.length}.csv`
-    a.click()
-    URL.revokeObjectURL(a.href)
-  }
-
   if (loadError) {
     return <main className="wrap"><p role="alert">Не удалось загрузить данные.</p><button className="btn-ghost" onClick={() => location.reload()}>Повторить</button></main>
   }
@@ -113,7 +98,9 @@ export default function App() {
 
   return (
     <>
-      <Header period={s.period} records={s.rows.length} withOutcome={withOutcome} />
+      <Header period={s.period} records={s.rows.length} withOutcome={withOutcome}>
+        <Register rows={filtered} all={s.rows} />
+      </Header>
       <FilterBar regions={regions} />
       <main className="wrap">
         <Kpis filtered={filtered} market={s.rows} />
@@ -151,7 +138,7 @@ export default function App() {
             (получено для завершённых процедур 44-ФЗ).
           </div>
           <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
-            <button className="btn-ghost" onClick={exportCSV}>
+            <button className="btn-ghost" onClick={() => downloadPurchases(filtered)}>
               Экспорт выборки в CSV
             </button>
             <Report filtered={filtered} market={s.rows} />

@@ -5,6 +5,8 @@ import unittest
 from collections import defaultdict
 from pathlib import Path
 
+from pipeline.labels import purchase_title
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -26,6 +28,12 @@ class SnapshotTests(unittest.TestCase):
     def test_purchase_numbers_are_unique_and_complete(self):
         self.assertEqual(len(self.base), len(self.rows))
         self.assertEqual(set(self.rows), {r["number"] for r in self.base})
+
+    def test_purchase_titles_match_the_notice_without_highlight_gaps(self):
+        self.assertEqual(purchase_title("Поставка учебн ого оборудован ия"), "Поставка учебного оборудования")
+        self.assertEqual(purchase_title("Стенд № 17 для школы"), "Стенд № 17 для школы")
+        for notice in self.base:
+            self.assertEqual(self.rows[notice["number"]]["t"], purchase_title(notice["object"]))
 
     def test_customer_key_joins_registries_and_keeps_distinct_organisations(self):
         keys_by_org = defaultdict(set)

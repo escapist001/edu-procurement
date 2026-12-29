@@ -4,7 +4,7 @@ import csv
 import json
 from pathlib import Path
 
-from .labels import short_customer, short_method
+from .labels import purchase_title, short_customer, short_method
 from .suppliers import build_suppliers, short_supplier
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,6 +43,7 @@ def make_payload(data_dir):
                        source["org_ref"] or "lot:" + source["number"])
         rows.append({
             "n": source["number"],
+            "t": purchase_title(source["object"]),
             "law": "44" if source["law"] == "44-ФЗ" else "223",
             "mt": short_method(source["method"]),
             "p": int(float(source["nmck"])) if source["nmck"] else None,

@@ -18,6 +18,54 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 
+def check_register(page, rows):
+    trigger = page.locator(".reg-trigger")
+    dialog = page.get_by_role("dialog", name="Реестр закупок")
+    first = next(r for r in rows if r["fp"] is not None and r["rg"] and "робототех" in r["t"].lower())
+    second = next(r for r in rows if r["fp"] is None and r["rg"] and r["rg"] != first["rg"])
+    search = dialog.get_by_role("searchbox")
+    field = page.get_by_role("combobox", name="Регион")
+    page.set_viewport_size({"width": 390, "height": 844})
+    field.fill(first["rg"])
+    trigger.click()
+    dialog.get_by_role("checkbox", name="С ценой победителя").check()
+    search.fill("робототех " + first["n"])
+    check = dialog.get_by_role("checkbox", name="Закупка " + first["n"])
+    check.press("Space")
+    expect(check).to_be_checked()
+    page.keyboard.press("Escape")
+    # В поле поиска Escape сначала очищает запрос, если фокус остался в нём.
+    expect(dialog).not_to_be_visible()
+    expect(trigger).to_be_focused()
+    field.fill(second["rg"])
+    trigger.click()
+    search.fill(second["n"])
+    dialog.get_by_role("checkbox", name="Закупка " + second["n"]).check()
+    page.reload()
+    trigger.click()
+    dialog.get_by_role("button", name="Подборка 2").click()
+    expect(dialog.locator(".reg-item")).to_have_count(2)
+    expect(dialog.locator(".reg-total")).to_contain_text("1 из 2")
+    assert dialog.evaluate("d => d.scrollWidth === d.clientWidth")
+    search.fill(first["n"])
+    expect(dialog.locator(".reg-item")).to_have_count(1)
+    with page.expect_download() as downloaded:
+        dialog.get_by_role("button", name="Скачать CSV").click()
+    with open(downloaded.value.path(), encoding="utf-8-sig", newline="") as file:
+        data = {r["number"]: r for r in csv.DictReader(file, delimiter=";")}
+    assert set(data) == {first["n"], second["n"]}
+    assert data[first["n"]]["object"] == first["t"]
+    assert int(data[first["n"]]["winner_price_rub"]) == first["fp"]
+    assert data[second["n"]]["winner_price_rub"] == ""
+    dialog.get_by_role("button", name="Очистить").click()
+    dialog.get_by_role("button", name="Отмена").click()
+    expect(dialog.get_by_role("button", name="Подборка 2")).to_be_visible()
+    dialog.get_by_role("button", name="Очистить").click()
+    dialog.get_by_role("button", name="Убрать все отметки").click()
+    expect(dialog.get_by_role("button", name="Скачать CSV")).to_be_disabled()
+    dialog.get_by_role("button", name="Закрыть реестр").click()
+
+
 def check_page(page, url, rows):
     errors = []
     page.on("pageerror", lambda exc: errors.append(type(exc).__name__))
@@ -78,6 +126,8 @@ def check_page(page, url, rows):
     assert {r["customer_id"] for r in exported} == {key}
     actual = {r["number"] for r in exported}
     assert actual == expected
+    page.get_by_role("button", name="Сбросить", exact=True).click()
+    check_register(page, rows)
     assert not errors, errors
 
 
@@ -96,7 +146,7 @@ def main():
             browser.close()
         finally:
             server.shutdown()
-    print("Chromium: регион, сохранённая ссылка, 4 ширины, досье и CSV — OK")
+    print("Chromium: регион, ссылка, 4 ширины, досье, подборка из двух регионов и CSV — OK")
 
 
 if __name__ == "__main__":

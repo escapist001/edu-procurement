@@ -1,4 +1,5 @@
 import { num } from '../lib/format'
+import type { ReactNode } from 'react'
 
 const periodLabel = (ym: string) => {
   if (!ym) return ''
@@ -7,8 +8,8 @@ const periodLabel = (ym: string) => {
     .format(new Date(year, month - 1)).replace(/ г\.$/, '')
 }
 
-export function Header({ period, records, withOutcome }: {
-  period: [string, string]; records: number; withOutcome: number
+export function Header({ period, records, withOutcome, children }: {
+  period: [string, string]; records: number; withOutcome: number; children?: ReactNode
 }) {
   return (
     <header className="masthead">
@@ -23,6 +24,7 @@ export function Header({ period, records, withOutcome }: {
                 target?.scrollIntoView({ block: 'start' })
               }}>{label}</button>
             ))}
+            {children}
           </nav>
         </div>
         <div className="mast-title">
