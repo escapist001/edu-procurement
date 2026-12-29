@@ -5,7 +5,7 @@
 <a href="https://escapist001.github.io/edu-procurement/">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/preview/cover.jpg">
-    <img src="assets/preview/cover.webp" width="100%" alt="Луч радара проходит по отметкам на круговой шкале. В выборке 10 022 закупки">
+    <img src="assets/preview/cover.webp" width="100%" alt="Три закупки на 4 708 570 ₽ собраны в подборку для выгрузки в CSV">
   </picture>
 </a>
 
